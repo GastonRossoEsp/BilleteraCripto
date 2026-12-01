@@ -17,12 +17,14 @@
       <button type="submit" :disabled="guardando">{{ guardando ? "Guardando..." : editando ? "Guardar cambios" : "Registrar cliente" }}</button>
       <button v-if="editando" type="button" @click="cancelar" :disabled="guardando">Cancelar</button>
     </form>
+    <Modal v-if="mostrarModal" :title="tituloModal" type="success" @close="mostrarModal = false">{{ mensajeModal }}</Modal>
   </section>
 </template>
 
 <script setup>
 import { ref, computed, reactive, watch } from 'vue'
 import { useClientesStore } from '@/stores/clientes.store'
+import Modal from '@/components/Modal.vue'
 
 const props = defineProps({
   clienteEditar: {
@@ -35,6 +37,9 @@ const emit = defineEmits(["guardado", "cancelar"])
 const clientesStore = useClientesStore()
 const guardando = ref(false)
 const error = ref("")
+const mostrarModal = ref(false)
+const tituloModal = ref("")
+const mensajeModal = ref("")
 
 const formulario = reactive({
   nombre: "",
@@ -83,9 +88,14 @@ const guardar = async () => {
         throw new Error("No se pudo recuperar el cliente para editar.")
       }
       await clientesStore.actualizar(props.clienteEditar.id, {id: props.clienteEditar.id, nombre, email, saldo: Number(clienteActual.saldo ?? 0)})
+      tituloModal.value = "¡Cliente actualizado!"
+      mensajeModal.value = "Los datos del cliente se actualizaron correctamente."
     } else {
       await clientesStore.crear({ nombre, email, saldo: 0 })
+      tituloModal.value = "¡Cliente registrado!"
+      mensajeModal.value = "El cliente se registró correctamente."
     }
+    mostrarModal.value = true
     emit("guardado")
   } catch (err) {
     console.error("Error guardando cliente:", err)
@@ -108,30 +118,49 @@ const cancelar = () => {
 <style scoped>
 .form-panel {
   background: white;
-  padding: 22px;
-  border: 1px solid #e0e4e8;
-  border-radius: 6px;
-  margin-bottom: 24px;
+  padding: 28px;
+  border: 1px solid #dce6ed;
+  border-left: 5px solid #16a085;
+  border-radius: 12px;
+  margin-bottom: 28px;
+  box-shadow: 0 4px 14px rgba(36, 54,75,0.06);
 }
 
 .form-panel h2 {
-  margin-bottom: 18px;
+  color: #24364b;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 22px;
 }
 
 .form-panel form > div {
-  margin-bottom: 10px;
+  margin-bottom: 15px;
+}
+
+.form-panel label {
+  color: #334155;
+  font-weight: 600;
 }
 
 .form-panel input {
   display: block;
+  max-width: 100%;
+  margin-top: 7px;
+}
+
+.form-panel button {
+  margin-top: 12px;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-weight: 600;
 }
 
 .form-panel button + button {
-  background-color: #6c757d;
+  background-color: #64748b;
 }
 
 .form-panel button + button:hover {
-  background-color: #555e65;
+  background-color: #475569;
 }
 
 .form-panel [role="alert"] {

@@ -1,8 +1,8 @@
 <template>
+  <div class="historial-wrapper">
+    <button class="btn-historial" @click="historialVisible  = true">Ver historial de transacciones</button>
+    <Modal v-if="historialVisible" class="historial-modal" title="Historial de transacciones" type="info" @close="historialVisible = false">
   <section class="lista-container">
-    <div class="encabezado">
-      <h2>Historial de transacciones</h2>
-    </div>
 
     <div class="filtro">
       <label>Cliente</label>
@@ -64,12 +64,23 @@
       <button @click="transaccionVista = null">Cerrar</button>
     </div>
   </section>
+  </Modal>
+   <Modal v-if="confirmarEliminarVisible" title="Confirmar eliminación" type="warning" @close="confirmarEliminarVisible = false">
+    ¿Estás seguro de que deseas eliminar esta transacción?
+    <template #actions>
+        <button class="btn-secundario" @click="confirmarEliminarVisible = false">Cancelar</button>
+        <button class="btn-peligro" @click="confirmarEliminacion">Eliminar</button>
+    </template>
+   </Modal>
+   <Modal v-if="resultadoVisible" :title="modalTitulo" :type="modalTipo" @close="resultadoVisible = false">{{ modalMensaje }}</Modal>
+  </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useTransaccionesStore } from '@/stores/transacciones.store'
 import { useClientesStore } from '@/stores/clientes.store'
+import Modal from '@/components/Modal.vue'
 
 const emit = defineEmits(["editar"])
 const transaccionesStore = useTransaccionesStore()
@@ -78,6 +89,15 @@ const clientesStore = useClientesStore()
 const clienteId = ref(0)
 const transaccionVista = ref(null)
 const error = ref("")
+
+const historialVisible = ref(false)
+const confirmarEliminarVisible = ref(false)
+const resultadoVisible = ref(false)
+
+const idEliminar = ref(null)
+const modalTipo = ref("success")
+const modalTitulo = ref("")
+const modalMensaje = ref("")
 const clientes = computed(() => clientesStore.clientes)
 
 const transaccionesFiltradas = computed(() => {
@@ -116,24 +136,42 @@ const editarTransaccion = async (id) => {
   try {
     error.value = ""
     const transaccion = await transaccionesStore.obtenerPorId(id)
-    if (transaccion) {emit("editar", transaccion)}
+    if (transaccion) {
+      historialVisible.value = false
+      transaccionVista.value = null
+      emit("editar", transaccion)
+    }
   } catch (err) {
     console.error(err)
     error.value = "No se pudo obtener la transaccion"
   }
 }
 
-const eliminarTransaccion = async (id) => {
-  const confirmar = window.confirm("¿Estás seguro de que deseas eliminar esta transacción?")
-  if (!confirmar) {return}
+const eliminarTransaccion = (id) => {
+  idEliminar.value = id
+  confirmarEliminarVisible.value = true
+}
+
+const confirmarEliminacion = async () => {
+  const id = idEliminar.value
+  confirmarEliminarVisible.value = false
 
   try {
     error.value = ""
     await transaccionesStore.eliminar(id)
-    if (transaccionVista.value?.id === id) {transaccionVista.value = null}
+    if (transaccionVista.value?.id === id) transaccionVista.value = null
+
+    modalTipo.value = "success"
+    modalTitulo.value = "Transaccion eliminada"
+    modalMensaje.value = "La transacción se eliminó correctamente"
+    resultadoVisible.value = true
   } catch (err) {
     console.error(err)
-    error.value = "No se pudo eliminar la transaccion"
+
+    modalTipo.value = "error"
+    modalTitulo.value = "Error al eliminar"
+    modalMensaje.value = "No se pudo eliminar la transacción."
+    resultadoVisible.value = true
   }
 }
 
@@ -169,9 +207,11 @@ onMounted(async() =>{
 .lista-container {
   background: white;
   padding: 20px;
-  border: 1px solid #e0e4e8;
-  border-radius: 6px;
-  margin-top: 25px;
+  border: 1px solid #e0e8ef;
+  border-radius: 12px;
+  margin-top: 5px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .encabezado {
@@ -181,13 +221,20 @@ onMounted(async() =>{
 .filtro {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 15px;
+  margin-bottom: 18px;
+  background: #f7fafc;
+  border: 1px solid #e0e8ef;
+  border-radius: 10px;
+  padding: 18px;
 }
 
 .filtro label {
   margin: 0;
+  color: #334155;
+  font-weight: 600;
 }
 
 .filtro select {
@@ -197,47 +244,153 @@ onMounted(async() =>{
 
 .filtro button {
   margin: 0;
+  background: #315b83;
+  border-radius: 8px;
 }
 
 .lista-container table {
-  margin-top: 15px;
+  width: 100%;
+  max-width: 100%;
+  margin: 15px auto 0;
+  table-layout: auto;
+  border-collapse: separate;
+  font-size: 13px;
+  border-spacing: 0;
+  overflow: hidden;
 }
 
-.acciones {
-  min-width: 210px;
+.lista-container th, .lista-container td {
+  padding: 12px 9px;
+  text-align: center;
+  vertical-align: middle;
   white-space: nowrap;
 }
 
-.acciones button {
-  margin: 3px;
+.lista-container th {
+  background: #24364b;
+  color: white;
+  border: none;
 }
 
-.acciones button:last-child {
-  background-color: #a94442;
+.lista-container td {
+  border-bottom: 1px solid #e5eaf0;
 }
 
-.acciones button:last-child:hover {
+.lista-container tbody tr:hover {
+  background: #f0faf7;
+}
+
+.lista-container .acciones {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.lista-container .acciones button {
+  padding: 7px 10px;
+  margin: 2px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.lista-container .acciones button:last-child {
+  background-color: #b94444;
+}
+
+.lista-container .acciones button:last-child:hover {
   background-color: #873936;
 }
 
 .detalle {
-  background: #f4f6f8;
-  border: 1px solid #dce1e6;
-  border-radius: 5px;
-  padding: 18px;
+  background: #f7fafc;
+  border: 1px solid #dce5ed;
+  border-left: 4px solid #16a085;
+  border-radius: 10px;
+  padding: 20px;
   margin-top: 22px;
 }
 
 .detalle h3 {
   margin-top: 0;
   color: #24364b;
+  font-size: 19px;
 }
 
 .detalle p {
-  margin-bottom: 8px;
+  margin-bottom: 9px;
+  color: #475569;
 }
 
 .error {
   color: #b42318;
+  background: #fee2e2;
+  border-radius: 7px;
+  padding: 10px;
+}
+
+.historial-wrapper {
+  text-align: center;
+  background: white;
+  padding: 20px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(36, 54, 75, 0.06);
+}
+
+.btn-historial {
+  margin: 5px auto;
+  padding: 13px 25px;
+  border-radius: 9px;
+  background: #16a085;
+  color: white;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-historial:hover {
+  background: #12806b;
+  transform: translateY(-2px);
+}
+
+.btn-secundario {
+  background: #64748b;
+  color: white;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-peligro {
+  background: #b94444;
+  color: white;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.btn-peligro:hover {
+  background: #873936;
+}
+
+@media (max-width: 700px){
+  .lista-container {
+    overflow-x: auto;
+  }
+  
+  .lista-container table {
+    font-size: 11px;
+  }
+
+  .lista-container th, .lista-container td {
+    padding: 7px 5px;
+  }
+
+  .lista-container .acciones button {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
 }
 </style>
