@@ -52,6 +52,9 @@
       </div>
 
     </form>
+    <Modal v-if="modalVisible" :title="modalTitulo" :type="modalTipo" @close="modalVisible = false">
+      {{ modalMensaje }}
+    </Modal>
   </section>
 </template>
 
@@ -59,6 +62,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useClientesStore } from '@/stores/clientes.store'
 import { useTransaccionesStore } from '@/stores/transacciones.store'
+import Modal from '@/components/Modal.vue'
 
 const props = defineProps({
   transaccionEditar: {
@@ -72,6 +76,11 @@ const clientesStore = useClientesStore()
 const transaccionesStore = useTransaccionesStore()
 const clientes = computed(() => clientesStore.clientes)
 const error = ref("")
+
+const modalVisible = ref(false)
+const modalTipo = ref("success")
+const modalTitulo = ref("")
+const modalMensaje = ref("")
 
 const cargandoClientes = ref(false)
 
@@ -169,11 +178,19 @@ const guardar = async () => {
       })
     }
 
+    modalTipo.value = "success"
+    modalTitulo.value = editando.value ? "Transacción actualizada" : "Transacción registrada"
+    modalMensaje.value = editando.value ? "Los cambios se guardaron correctamente." : "La transacción se registró correctamente."
+    modalVisible.value = true
     limpiarFormulario()
     emit("guardada")
   } catch (err) {
     console.error("Error al guardar la transaccion:" ,err)
     error.value = obtenerMensajeError(err)
+    modalTipo.value = "error"
+    modalTitulo.value = "Error al guardar la transacción"
+    modalMensaje.value = error.value
+    modalVisible.value = true
   }
 }
 
@@ -206,49 +223,95 @@ onMounted(() => {
 <style scoped>
 .form-container {
   background: white;
-  padding: 22px;
-  border: 1px solid #e0e4e8;
-  border-radius: 6px;
+  padding: 28px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
   margin-bottom: 25px;
+  box-shadow: 0 4px 14px rgba(36, 54, 75, 0.06);
 }
 
 .form-container h2 {
-  margin-bottom: 15px;
+  color: #24364b;
+  font-size: 25px;
+  font-weight: 700;
+  margin-bottom: 22px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e3f5f0;
 }
 
 .form-container .campo {
-  margin-bottom: 10px;
+  margin-bottom: 17px;
 }
 
 .form-container .campo label {
   display: block;
   font-weight: 600;
+  color: #334155;
+  margin-bottom: 5px;
 }
 
 .form-container .campo input,
 .form-container .campo select {
   display: block;
+  max-width: 100%;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  transition: 0.2s;
+}
+
+.form-container .campo input:focus,
+.form-container .campo select:focus {
+  outline: none;
+  border-color: #16a085;
+  box-shadow: 0 0 0 3px rgba(22, 160, 133, 0.12);
+  background: white;
 }
 
 .form-container .info {
-  color: #666;
+  color: #475569;
   font-size: 13px;
-  background: #f1f4f7;
-  padding: 10px;
-  border-radius: 4px;
-  margin-bottom: 15px;
+  background: #eaf4fb;
+  padding: 12px;
+  border-left: 4px solid #315b83;
+  border-radius: 7px;
+  margin-bottom: 18px;
 }
 
 .form-container .error {
   color: #b42318;
-  margin: 10px 0;
+  background: #fee2e2;
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin: 12px 0;
+}
+
+.form-container .botones {
+  margin-top: 20px;
+}
+
+.form-container .botones button {
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.form-container .botones button:first-child {
+  background: #16a085;
+}
+
+.form-container .botones button:first-child:hover {
+  background: #12806b;
 }
 
 .form-container .botones button + button {
-  background-color: #6c757d;
+  background-color: #64748b;
 }
 
 .form-container .botones button + button:hover {
-  background-color: #555e65;
+  background-color: #475569;
 }
 </style>

@@ -1,11 +1,13 @@
 <template>
-  <main>
+  <main class="clientes-view">
+    <div class="vista-encabezado">
+      <h2>Gestión de clientes</h2>
+      <p>Administrá los clientes, sus datos personales y sus saldos disponibles.</p>
+    </div>
     <ClienteForm :cliente-editar="clienteEditar" @guardado="finalizarEdicion" @cancelar="cancelarEdicion"/>
-    <hr />
     <ClienteLista @editar="editarCliente" />
   </main>
 </template>
-
 
 <script setup>
 import { ref } from 'vue'
