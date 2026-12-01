@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+	  <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);BilleteraCriptoProg3.Tests/**</DefaultItemExcludesInProjectFolder>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,4 +22,7 @@
     <PackageReference Include="Swashbuckle.AspNetCore.Annotations" Version="10.0.1" />
   </ItemGroup>
 
+	<ItemGroup>
+		<Compile Remove="BilleteraCriptoProg3.Tests/**/*.cs"/>
+	</ItemGroup>
 </Project>
